@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>词汇捕手：中英配对挑战 | 单词游戏</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none; /* 避免拖拽时选中文本，提升卡片点击体验 */
+        }
+
+        body {
+            background: linear-gradient(135deg, #101f2c 0%, #1a2f3a 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* 游戏主面板 */
+        .game-wrapper {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(22, 34, 48, 0.65);
+            backdrop-filter: blur(4px);
+            border-radius: 64px;
+            padding: 20px 24px 32px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.2rem;
+            margin: 0 0 0.2rem 0;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #FFE6B0, #FFAA44);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 3px rgba(0,0,0,0.2);
+        }
+
+        .subhead {
+            text-align: center;
+            color: #cddde9;
+            font-weight: 500;
+            margin-bottom: 24px;
+            border-bottom: 1px dashed rgba(255,200,100,0.5);
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        /* 状态栏 */
+        .stats-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            background: #0b171fd9;
+            padding: 8px 20px;
+            border-radius: 60px;
+            margin-bottom: 30px;
+            gap: 12px;
+            backdrop-filter: blur(4px);
+            color: #f0f3f8;
+        }
+
+        .score-box, .remain-box {
+            background: #00000055;
+            padding: 5px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .score-box span, .remain-box span {
+            color: #FFD966;
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-right: 6px;
+        }
+
+        .message-area {
+            background: #1f3e2ecc;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            flex: 1;
+            text-align: center;
+            min-width: 180px;
+        }
+
+        .reset-btn {
+            background: #f5a623;
+            border: none;
+            color: #1e2a32;
+            font-weight: bold;
+            padding: 6px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .reset-btn:hover {
+            background: #ffbc5e;
+            transform: scale(0.97);
+        }
+
+        /* 双列布局 */
+        .game-board {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+        }
+
+        .col {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(18, 28, 36, 0.7);
+            border-radius: 48px;
+            padding: 20px 14px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+        }
+
+        .col h2 {
+            text-align: center;
+            font-size: 1.6rem;
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #FFE0A3;
+            font-weight: 600;
+            border-left: 5px solid #FFB347;
+            padding-left: 14px;
+        }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* 卡片基础样式 */
+        .card {
+            background: #fffaf0;
+            padding: 12px 18px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* 中文卡片 */
+        .ch-card {
+            background: #eef3fc;
+            color: #1f3b4a;
+            font-weight: 700;
+        }
+
+        /* 英文卡片 */
+        .en-card {
+            background: #fff3e2;
+            color: #2c4b32;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        /* 已配对卡片 */
+        .card.matched {
+            background: #89b689cc;
+            border-color: #2c6e2c;
+            color: #1e3a1e;
+            text-decoration: line-through;
+            filter: grayscale(0.15);
+            cursor: default;
+            opacity: 0.7;
+            transform: scale(0.98);
+            pointer-events: none;
+        }
+
+        /* 选中高亮英文 */
+        .card.selected {
+            border: 3px solid #f7b32b;
+            background: #fff1c1;
+            box-shadow: 0 0 0 3px rgba(247,179,43,0.5);
+            transform: scale(1.01);
+        }
+
+        /* 正确配对动画 */
+        .correct-flash {
+            animation: flashMatch 0.35s cubic-bezier(0.2, 1.2, 0.8, 1);
+        }
+
+        @keyframes flashMatch {
+            0% { background: #c8f0c8; transform: scale(1);}
+            40% { background: #86e086; transform: scale(1.02); box-shadow: 0 0 0 4px #a5d6a5;}
+            100% { background: inherit; transform: scale(1);}
+        }
+
+        /* 错误提示轻微抖动 */
+        .shake-card {
+            animation: shake 0.3s ease-in-out 0s 1;
+        }
+
+        @keyframes shake {
+            0%,100%{ transform: translateX(0); }
+            25%{ transform: translateX(-5px);}
+            75%{ transform: translateX(5px);}
+        }
+
+        @media (max-width: 780px) {
+            .game-wrapper { padding: 12px; }
+            .card { padding: 8px 12px; font-size: 0.85rem; }
+            .col h2 { font-size: 1.3rem; }
+            .stats-panel { font-size: 0.8rem; }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #9aaebf;
+            margin-top: 28px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <h1>📖 词汇捕手 · 配对游戏</h1>
+    <div style="text-align: center;">
+        <div class="subhead">✨ 点击英文单词 → 再点击中文释义 ✨ 匹配所有20组词汇</div>
+    </div>
+
+    <div class="stats-panel">
+        <div class="score-box">🏆 得分 <span id="scoreValue">0</span> / <span id="totalCount">20</span></div>
+        <div class="remain-box">🎯 剩余 <span id="remainPairs">20</span></div>
+        <div class="message-area" id="statusMsg">⚡ 先点英文，再点中文配对</div>
+        <button class="reset-btn" id="resetGameBtn">🔄 洗牌 & 重置</button>
+    </div>
+
+    <div class="game-board">
+        <!-- 左侧中文区域 -->
+        <div class="col">
+            <h2>📌 中文释义</h2>
+            <div id="chineseList" class="card-list"></div>
+        </div>
+        <!-- 右侧英文区域 -->
+        <div class="col">
+            <h2>🔤 英文单词</h2>
+            <div id="englishList" class="card-list"></div>
+        </div>
+    </div>
+    <footer>💡 小技巧：配对正确的卡片会变灰锁定。全部配对成功即为胜利！</footer>
+</div>
+
+<script>
+    // ----- 单词库 (按照题目顺序，完整20个) -----
+    const WORDS = [
+        { id: 0, word: "capture", meaning: "捕获；捕捉；逮捕" },
+        { id: 1, word: "trace", meaning: "追溯；追查" },
+        { id: 2, word: "myth", meaning: "神话；虚构的故事" },
+        { id: 3, word: "echo", meaning: "回声；附和（观点）" },
+        { id: 4, word: "alleviate", meaning: "减轻，缓和（痛苦或困难）" },
+        { id: 5, word: "tangible", meaning: "确凿的；明显的；实在的" },
+        { id: 6, word: "evolve", meaning: "逐步发展；逐渐演变" },
+        { id: 7, word: "propel", meaning: "推动；推进；驱使" },
+        { id: 8, word: "algorithm", meaning: "算法" },
+        { id: 9, word: "accuracy", meaning: "准确性；精确度" },
+        { id: 10, word: "calculate", meaning: "计算；核算" },
+        { id: 11, word: "shadow", meaning: "阴影；影子" },
+        { id: 12, word: "pedestrian", meaning: "行人；步行者" },
+        { id: 13, word: "prevalent", meaning: "普遍的；盛行的" },
+        { id: 14, word: "optimize", meaning: "使最优化；使尽可能完善" },
+        { id: 15, word: "congestion", meaning: "交通拥挤；堵车" },
+        { id: 16, word: "adapt", meaning: "适应；使适应" },
+        { id: 17, word: "embrace", meaning: "欣然接受（新思想等）" },
+        { id: 18, word: "defect", meaning: "缺点；缺陷" },
+        { id: 19, word: "trend", meaning: "趋势；趋向" }
+    ];
+
+    const TOTAL_PAIRS = WORDS.length;   // 20
+
+    // 游戏全局状态
+    let matchedStatus = new Array(TOTAL_PAIRS).fill(false);   // 根据id标记是否已配对
+    let selectedEnglishId = null;          // 当前选中的英文id
+    let currentMatchedCount = 0;           // 已配对数量
+
+    // 英文顺序数组 (打乱顺序增加挑战，但保留每个单词的id)
+    let currentEnglishOrder = [];
+
+    // DOM 元素
+    const chineseContainer = document.getElementById("chineseList");
+    const englishContainer = document.getElementById("englishList");
+    const scoreSpan = document.getElementById("scoreValue");
+    const remainSpan = document.getElementById("remainPairs");
+    const statusDiv = document.getElementById("statusMsg");
+    const resetBtn = document.getElementById("resetGameBtn");
+    const totalCountSpan = document.getElementById("totalCount");
+    totalCountSpan.innerText = TOTAL_PAIRS;
+
+    // ----- 辅助函数 -----
+    function getWordById(id) {
+        return WORDS.find(w => w.id === id)?.word || "unknown";
+    }
+
+    function getMeaningById(id) {
+        return WORDS.find(w => w.id === id)?.meaning || "";
+    }
+
+    // 更新计分板UI
+    function updateStatsUI() {
+        scoreSpan.innerText = currentMatchedCount;
+        const remaining = TOTAL_PAIRS - currentMatchedCount;
+        remainSpan.innerText = remaining;
+        if (currentMatchedCount === TOTAL_PAIRS) {
+            statusDiv.innerHTML = "🎉 恭喜！全词汇大师！通关成功 🎉";
+            statusDiv.style.background = "#3a7a3aaa";
+        } else {
+            if (!statusDiv.innerHTML.includes("错误") && !statusDiv.innerHTML.includes("配对成功")) {
+                // 保留普通提示
+            }
+        }
+    }
+
+    // 清除所有英文卡片的高亮class
+    function clearSelectedHighlight() {
+        document.querySelectorAll('.en-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+    }
+
+    // 重置选中的英文
+    function resetSelected() {
+        if (selectedEnglishId !== null) {
+            selectedEnglishId = null;
+            clearSelectedHighlight();
+        }
+    }
+
+    // 洗牌算法 (Fisher-Yates)
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 重新生成英文顺序 (打乱)
+    function shuffleEnglishOrder() {
+        currentEnglishOrder = WORDS.map(item => item.id);
+        shuffleArray(currentEnglishOrder);
+    }
+
+    // 为配对成功增加闪光特效 (临时动画)
+    function addFlashToCards(engId, chId) {
+        // 在当前的dom中找到对应的卡片添加动画 (由于稍后可能重新渲染, 但动画可即时显示)
+        const allEn = document.querySelectorAll('.en-card');
+        const allCh = document.querySelectorAll('.ch-card');
+        allEn.forEach(card => {
+            if (parseInt(card.dataset.id) === engId && !card.classList.contains('matched')) {
+                card.classList.add('correct-flash');
+                setTimeout(() => card.classList.remove('correct-flash'), 350);
+            }
+        });
+        allCh.forEach(card => {
+            if (parseInt(card.dataset.id) === chId && !card.classList.contains('matched')) {
+                card.classList.add('correct-flash');
+                setTimeout(() => card.classList.remove('correct-flash'), 350);
+            }
+        });
+    }
+
+    // 显示错误配对动画（给英文和中文卡片短暂抖动）
+    function showMistakeAnimation(engId, chId) {
+        const allEn = document.querySelectorAll('.en-card');
+        const allCh = document.querySelectorAll('.ch-card');
+        allEn.forEach(card => {
+            if (parseInt(card.dataset.id) === engId) {
+                card.classList.add('shake-card');
+                setTimeout(() => card.classList.remove('shake-card'), 400);
+            }
+        });
+        allCh.forEach(card => {
+            if (parseInt(card.dataset.id) === chId) {
+                card.classList.add('shake-card');
+                setTimeout(() => card.classList.remove('shake-card'), 400);
+            }
+        });
+    }
+
+    // 核心配对逻辑: 英文id + 中文id
+    function attemptMatch(englishId, chineseId) {
+        // 防止配对已经配对的英文 (安全)
+        if (matchedStatus[englishId]) {
+            statusDiv.innerHTML = "⚠️ 这个英文单词已经配对过了！不能重复。";
+            statusDiv.style.background = "#a5512eaa";
+            setTimeout(() => {
+                if (currentMatchedCount !== TOTAL_PAIRS) statusDiv.style.background = "#1f3e2ecc";
+            }, 1000);
+            return false;
+        }
+        if (matchedStatus[chineseId]) {
+            statusDiv.innerHTML = "⚠️ 这个中文释义已经配对过了！";
+            statusDiv.style.background = "#a5512eaa";
+            setTimeout(() => {
+                if (currentMatchedCount !== TOTAL_PAIRS) statusDiv.style.background = "#1f3e2ecc";
+            }, 1000);
+            return false;
+        }
+
+        // 检查是否匹配 (id必须一致)
+        if (englishId !== chineseId) {
+            // 配对错误
+            const wrongWord = getWordById(englishId);
+            const wrongMeaning = getMeaningById(chineseId);
+            statusDiv.innerHTML = `❌ 配对失败: “${wrongWord}” ≠ “${wrongMeaning}” ，再试一次～`;
+            statusDiv.style.background = "#b3432caa";
+            showMistakeAnimation(englishId, chineseId);
+            setTimeout(() => {
+                if (currentMatchedCount !== TOTAL_PAIRS) statusDiv.style.background = "#1f3e2ecc";
+                else statusDiv.style.background = "#3a7a3aaa";
+            }, 1100);
+            return false;
+        }
+
+        // 配对正确，且未配对
+        if (!matchedStatus[englishId] && !matchedStatus[chineseId]) {
+            matchedStatus[englishId] = true;
+            matchedStatus[chineseId] = true;
+            currentMatchedCount++;
+            // 播放动画
+            addFlashToCards(englishId, chineseId);
+            statusDiv.innerHTML = `🎉 配对成功！ +1  (${getWordById(englishId)} ↔ ${getMeaningById(chineseId)}) 🎉`;
+            statusDiv.style.background = "#2f6b2faa";
+            setTimeout(() => {
+                if (currentMatchedCount !== TOTAL_PAIRS) statusDiv.style.background = "#1f3e2ecc";
+                else statusDiv.style.background = "#3a7a3aaa";
+            }, 1000);
+            // 配对成功后清除选中的英文高亮
+            resetSelected();
+            // 重新渲染界面 (使配对卡片变灰，顺序保持不变)
+            renderGame();
+            // 检查通关
+            if (currentMatchedCount === TOTAL_PAIRS) {
+                statusDiv.innerHTML = "🏆🏆🏆 完美通关！单词大师！🏆🏆🏆";
+                statusDiv.style.background = "#e0a800cc";
+            }
+            return true;
+        }
+        return false;
+    }
+
+    // 渲染整个游戏 (根据 matchedStatus 以及 currentEnglishOrder)
+    function renderGame() {
+        // 渲染中文区域 (顺序永远按照 id 原始顺序展示，方便查找，但配对状态独立)
+        let chineseHtml = '';
+        WORDS.forEach(item => {
+            const isMatched = matchedStatus[item.id];
+            const matchedClass = isMatched ? 'matched' : '';
+            chineseHtml += `
+                <div class="card ch-card ${matchedClass}" data-id="${item.id}" data-type="chinese" data-meaning="${item.meaning.replace(/"/g, '&quot;')}">
+                    <span>📘 ${item.meaning}</span>
+                    ${isMatched ? '<span>✓✓</span>' : '<span style="opacity:0.4;">🔗</span>'}
+                </div>
+            `;
+        });
+        chineseContainer.innerHTML = chineseHtml;
+
+        // 渲染英文区域 (基于 currentEnglishOrder 打乱顺序)
+        let englishHtml = '';
+        for (let id of currentEnglishOrder) {
+            const wordObj = WORDS.find(w => w.id === id);
+            if (!wordObj) continue;
+            const isMatched = matchedStatus[id];
+            const matchedClass = isMatched ? 'matched' : '';
+            const isSelected = (selectedEnglishId === id && !isMatched);
+            const selectedClass = isSelected ? 'selected' : '';
+            englishHtml += `
+                <div class="card en-card ${matchedClass} ${selectedClass}" data-id="${id}" data-type="english" data-word="${wordObj.word}">
+                    <span>🔤 ${wordObj.word}</span>
+                    ${isMatched ? '<span>✔️</span>' : '<span>🖱️</span>'}
+                </div>
+            `;
+        }
+        englishContainer.innerHTML = englishHtml;
+        updateStatsUI();
+    }
+
+    // 重置游戏全部状态 (清空配对, 打乱英文顺序, 清空选中)
+    function resetGame() {
+        // 重置配对数组
+        matchedStatus.fill(false);
+        currentMatchedCount = 0;
+        // 重置选中的英文
+        if (selectedEnglishId !== null) {
+            selectedEnglishId = null;
+        }
+        // 重新生成打乱的英文顺序
+        shuffleEnglishOrder();
+        // 重新渲染
+        renderGame();
+        // 重置消息样式
+        statusDiv.innerHTML = "✨ 已重置！点击英文，再配对中文释义 ✨";
+        statusDiv.style.background = "#1f3e2ecc";
+        setTimeout(() => {
+            if (currentMatchedCount !== TOTAL_PAIRS && statusDiv.innerHTML.includes("重置")) {
+                statusDiv.innerHTML = "🎯 开始挑战吧！选择任意英文单词～";
+            }
+        }, 1300);
+    }
+
+    // ---------- 全局事件委托 (处理点击配对) ----------
+    function onBoardClick(e) {
+        // 查找实际卡片元素
+        let targetCard = e.target.closest('.card');
+        if (!targetCard) return;
+
+        // 已配对的卡片不可交互
+        if (targetCard.classList.contains('matched')) {
+            // 如果点击已配对卡片，简单提示不干扰
+            if (targetCard.classList.contains('en-card') && selectedEnglishId !== null) {
+                statusDiv.innerHTML = "🔒 这个单词已完成配对，不能选择。";
+                setTimeout(() => {
+                    if (currentMatchedCount !== TOTAL_PAIRS && statusDiv.innerHTML.includes("已完成配对")) {
+                        statusDiv.innerHTML = "📖 继续配对其他单词吧";
+                    }
+                }, 800);
+            }
+            return;
+        }
+
+        const cardType = targetCard.dataset.type;
+        const cardId = parseInt(targetCard.dataset.id);
+
+        // 点击英文卡片
+        if (cardType === 'english') {
+            // 如果这个英文已经被匹配 (再次防御)
+            if (matchedStatus[cardId]) {
+                statusDiv.innerHTML = "⛔ 单词已配对，不能选中。";
+                return;
+            }
+            // 如果有已经选中的英文，处理切换/取消
+            if (selectedEnglishId !== null) {
+                if (selectedEnglishId === cardId) {
+                    // 同一个英文：取消选中
+                    resetSelected();
+                    statusDiv.innerHTML = "🔍 已取消选中单词，可以重新选择";
+                    renderGame();
+                    return;
+                } else {
+                    // 切换选中新英文
+                    selectedEnglishId = cardId;
+                    statusDiv.innerHTML = `✨ 已选中英文: ${getWordById(cardId)}，现在点击正确的中文配对 ✨`;
+                    renderGame();
+                    return;
+                }
+            } else {
+                // 无选中，直接选中该英文
+                selectedEnglishId = cardId;
+                statusDiv.innerHTML = `📌 已选中: ${getWordById(cardId)} → 请点击正确的中文释义配对`;
+                renderGame();
+                return;
+            }
+        }
+
+        // 点击中文卡片
+        if (cardType === 'chinese') {
+            // 如果中文已经配对，不可操作
+            if (matchedStatus[cardId]) {
+                statusDiv.innerHTML = "⛔ 这个释义已经配对过了！不能重复匹配。";
+                setTimeout(() => {
+                    if (currentMatchedCount !== TOTAL_PAIRS && statusDiv.innerHTML.includes("配对过了")) {
+                        statusDiv.innerHTML = "继续配对～";
+                    }
+                }, 800);
+                return;
+            }
+
+            // 如果没有选中的英文，提醒先选英文
+            if (selectedEnglishId === null) {
+                statusDiv.innerHTML = "⚠️ 请先点击一个英文单词，再匹配它的中文释义！";
+                statusDiv.style.background = "#a5512eaa";
+                setTimeout(() => {
+                    if (currentMatchedCount !== TOTAL_PAIRS) statusDiv.style.background = "#1f3e2ecc";
+                }, 900);
+                return;
+            }
+
+            // 检查选中的英文是否已被配对 (边缘情况)
+            if (matchedStatus[selectedEnglishId]) {
+                // 理论上高亮不会出现在已配对卡片上，但防止残留
+                resetSelected();
+                renderGame();
+                statusDiv.innerHTML = "🔄 之前的英文已被配对，请重新选择。";
+                return;
+            }
+
+            // 进行配对
+            attemptMatch(selectedEnglishId, cardId);
+            // 配对成功后 selectedEnglishId 已经在 attemptMatch 内 resetSelected 并重新渲染
+        }
+    }
+
+    // 绑定点击事件 (委托)
+    const gameBoardDiv = document.querySelector('.game-board');
+    if (gameBoardDiv) {
+        gameBoardDiv.addEventListener('click', onBoardClick);
+    }
+
+    // 重置按钮事件
+    resetBtn.addEventListener('click', () => {
+        resetGame();
+    });
+
+    // ---------- 初始化游戏 ----------
+    function init() {
+        shuffleEnglishOrder();
+        matchedStatus.fill(false);
+        currentMatchedCount = 0;
+        selectedEnglishId = null;
+        renderGame();
+        statusDiv.innerHTML = "🎮 单词配对游戏已启动！点击英文 → 点击中文，捕获所有单词！";
+        statusDiv.style.background = "#1f3e2ecc";
+    }
+
+    init();
+</script>
+</body>
+</html>
